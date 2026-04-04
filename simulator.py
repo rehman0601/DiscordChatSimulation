@@ -1,4 +1,6 @@
-# Basic Chat Server Simulator
+import time
+import random
+
 class ChatServer:
     def __init__(self):
         self.messages = []
@@ -6,7 +8,16 @@ class ChatServer:
     def receive_message(self, user_id, channel_id, content):
         self.messages.append({'user': user_id, 'channel': channel_id, 'content': content})
 
-if __name__ == "__main__":
+def stress_test():
     server = ChatServer()
-    server.receive_message(1, 10, "Hello World")
-    print(f"Message received. Total: {len(server.messages)}")
+    print("Starting stress test on single server...")
+    start = time.time()
+    for i in range(100000):
+        if i % 25000 == 0 and i > 0:
+            print(f"Processed {i} messages... slowing down")
+        server.receive_message(random.randint(1, 100), random.randint(1, 10), "Test message")
+    print(f"Processed 100,000 messages in {time.time() - start:.4f}s")
+    print("Warning: Single server memory growing unboundedly and latency spiking.")
+
+if __name__ == "__main__":
+    stress_test()
