@@ -27,13 +27,36 @@ class ShardManager:
         self.shards = [Shard(i) for i in range(num_shards)]
     
     def get_shard(self, message: Message):
-        return self.shards[0] # Naive routing
+        raise NotImplementedError
 
     def route_message(self, message: Message):
         shard = self.get_shard(message)
         shard.add_message(message)
 
+class UserShardManager(ShardManager):
+    def get_shard(self, message: Message):
+        return self.shards[message.user_id % self.num_shards]
+
+def simulate_stress(manager, event_type, total_msgs=1000):
+    for i in range(total_msgs):
+        if event_type == "influencer":
+            user_id = 999 if random.random() < 0.8 else random.randint(1, 100)
+            channel_id = random.randint(1, 50)
+        else:
+            user_id = random.randint(1, 100)
+            channel_id = random.randint(1, 50)
+            
+        msg = Message(i, user_id, channel_id, "hello")
+        manager.route_message(msg)
+
+    print(f"\n--- System Stress Log | Strategy: {type(manager).__name__} | Event: {event_type} ---")
+    total_received = sum(len(s.messages) for s in manager.shards)
+    for shard in manager.shards:
+        load = len(shard.messages)
+        pct = (load / total_received) * 100 if total_received > 0 else 0
+        warning = "\t[WARNING] Shard overloaded! (>50% load)" if pct > 50 else ""
+        print(f"Shard {shard.shard_id}: {load} msgs ({pct:.1f}%){warning}")
+
 if __name__ == "__main__":
-    manager = ShardManager()
-    manager.route_message(Message(1, 1, 10, "Hello Distributed World"))
-    print("Introduced Shard and ShardManager successfully.")
+    print("Testing UserShardManager with an Influencer Event...")
+    simulate_stress(UserShardManager(3), "influencer")
