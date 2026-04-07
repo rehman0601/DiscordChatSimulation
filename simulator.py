@@ -37,11 +37,18 @@ class UserShardManager(ShardManager):
     def get_shard(self, message: Message):
         return self.shards[message.user_id % self.num_shards]
 
+class ChannelShardManager(ShardManager):
+    def get_shard(self, message: Message):
+        return self.shards[message.channel_id % self.num_shards]
+
 def simulate_stress(manager, event_type, total_msgs=1000):
     for i in range(total_msgs):
         if event_type == "influencer":
             user_id = 999 if random.random() < 0.8 else random.randint(1, 100)
             channel_id = random.randint(1, 50)
+        elif event_type == "match_final":
+            user_id = random.randint(1, 1000)
+            channel_id = 42 if random.random() < 0.8 else random.randint(1, 100)
         else:
             user_id = random.randint(1, 100)
             channel_id = random.randint(1, 50)
@@ -58,5 +65,8 @@ def simulate_stress(manager, event_type, total_msgs=1000):
         print(f"Shard {shard.shard_id}: {load} msgs ({pct:.1f}%){warning}")
 
 if __name__ == "__main__":
-    print("Testing UserShardManager with an Influencer Event...")
+    print("Testing UserShardManager: Influencer Event...")
     simulate_stress(UserShardManager(3), "influencer")
+    
+    print("\nTesting ChannelShardManager: Match Final Event...")
+    simulate_stress(ChannelShardManager(3), "match_final")
