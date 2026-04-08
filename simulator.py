@@ -1,3 +1,4 @@
+import hashlib
 import time
 import random
 
@@ -41,13 +42,19 @@ class ChannelShardManager(ShardManager):
     def get_shard(self, message: Message):
         return self.shards[message.channel_id % self.num_shards]
 
+class HashShardManager(ShardManager):
+    def get_shard(self, message: Message):
+        hash_str = f"{message.channel_id}_{message.user_id}_{message.message_id}"
+        hash_val = int(hashlib.md5(hash_str.encode()).hexdigest(), 16)
+        return self.shards[hash_val % self.num_shards]
+
 def simulate_stress(manager, event_type, total_msgs=1000):
     for i in range(total_msgs):
         if event_type == "influencer":
             user_id = 999 if random.random() < 0.8 else random.randint(1, 100)
             channel_id = random.randint(1, 50)
         elif event_type == "match_final":
-            user_id = random.randint(1, 1000)
+            user_id = random.randint(1, 100)
             channel_id = 42 if random.random() < 0.8 else random.randint(1, 100)
         else:
             user_id = random.randint(1, 100)
@@ -65,8 +72,8 @@ def simulate_stress(manager, event_type, total_msgs=1000):
         print(f"Shard {shard.shard_id}: {load} msgs ({pct:.1f}%){warning}")
 
 if __name__ == "__main__":
-    print("Testing UserShardManager: Influencer Event...")
-    simulate_stress(UserShardManager(3), "influencer")
-    
     print("\nTesting ChannelShardManager: Match Final Event...")
     simulate_stress(ChannelShardManager(3), "match_final")
+
+    print("\nTesting HashShardManager: Match Final Event...")
+    simulate_stress(HashShardManager(3), "match_final")
